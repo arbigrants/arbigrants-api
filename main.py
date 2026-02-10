@@ -51,12 +51,18 @@ def execute_sql(sql_string, **kwargs):
 
 @app.before_request
 def check_auth():
-    # Get the password from the request header
-    provided_password = request.headers.get('X-API-Password')
-    
-    # Check if password matches
-    if provided_password != API_PASSWORD:
-        abort(401, description="Unauthorized: Invalid or missing API password")
+  if request.method == "OPTIONS":
+    return "", 204  
+  expected = (os.environ.get("API_PASSWORD") or "").strip()
+  provided = (request.headers.get("X-API-Password") or "").strip()
+
+  if not expected:
+    abort(500, description="Server misconfig: API_PASSWORD not set")
+  
+  if provided != expected:
+      abort(401, description="Unauthorized: Invalid or missing API password")
+
+  print("[AUTH_DEBUG] expected_len=", len(expected), " provided_len=", len(provided))
 
 @app.route('/overview')
 @cache.memoize(make_name=make_cache_key)
